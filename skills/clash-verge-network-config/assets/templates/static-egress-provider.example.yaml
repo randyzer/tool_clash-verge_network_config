@@ -1,0 +1,11 @@
+# Copy to static-egress-provider.yaml outside Git, replace every placeholder,
+# and restrict the real file to the current user (mode 0600).
+proxies:
+  - name: STATIC-EGRESS-NODE
+    type: socks5
+    server: REPLACE_WITH_STATIC_PROXY_HOST
+    port: 1080
+    username: REPLACE_WITH_USERNAME
+    password: REPLACE_WITH_PASSWORD
+    # Change to true only after confirming that the provider supports UDP.
+    udp: false

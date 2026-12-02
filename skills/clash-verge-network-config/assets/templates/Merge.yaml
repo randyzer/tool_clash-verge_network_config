@@ -1,0 +1,16 @@
+# Merge this content into the existing global Merge.yaml.
+# Do not overwrite unrelated profile settings or existing prepend-rules.
+
+profile:
+  store-selected: true
+
+proxy-providers:
+  STATIC-EGRESS-PROVIDER:
+    type: file
+    path: ./profiles/static-egress-provider.yaml
+    health-check:
+      enable: true
+      url: https://www.gstatic.com/generate_204
+      interval: 60
+    override:
+      dialer-proxy: TRANSIT

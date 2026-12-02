@@ -1,0 +1,9 @@
+.DS_Store
+*.log
+
+# Generated/runtime Clash Verge files may contain subscription URLs or secrets.
+**/profiles.yaml
+**/clash-verge.yaml
+**/static-egress-provider.yaml
+**/backups/
+**/logs/

@@ -1,0 +1,7 @@
+interface:
+  display_name: "Clash Verge Network Config"
+  short_description: "安全设计、切换和排障 Clash Verge 静态出口网络"
+  default_prompt: "使用 $clash-verge-network-config 审计并安全调整我的 Clash Verge 网络配置，先保留应急通道和回滚能力。"
+
+policy:
+  allow_implicit_invocation: true

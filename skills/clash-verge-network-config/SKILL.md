@@ -1,0 +1,44 @@
+---
+name: clash-verge-network-config
+description: Design, audit, implement, switch, validate, or roll back a Clash Verge Rev/Mihomo setup that uses one active airport, mainland direct routing, a chained static egress, and controlled fallback. Use for Clash Verge configuration reviews, safe cutovers, airport switching, static-exit troubleshooting, and post-upgrade validation; not for unrelated generic VPN setup.
+---
+
+# Clash Verge Network Config
+
+Build or maintain a small, reviewable Clash Verge control plane in which the active subscription supplies nodes but does not own business routing, DNS, or stable policy names.
+
+## Preserve these invariants
+
+- Use one active airport at a time. Do not aggregate every subscription into one pool unless the user explicitly changes the architecture.
+- Keep business rules bound only to stable names: `DIRECT`, `TRANSIT`, `STATIC-EGRESS`, `FOREIGN-AUTO`, and `FOREIGN`.
+- Treat `TRANSIT` as a manually selected current-airport node. Do not infer AI capability from its name, location label, latency, or HTTP 204 result.
+- Route the static proxy through `TRANSIT` with `dialer-proxy`; keep its credentials only in a local, permission-restricted provider file.
+- Prefer the static exit for foreign traffic. Allow fallback to the verified current-airport path only when continuity is more important than stable public IP.
+- Keep an independent rescue channel available during every live cutover. Codex cannot be the only recovery mechanism for its own network.
+- Never output subscription URLs, tokens, Clash secrets, proxy credentials, full node definitions, or unredacted logs.
+
+## Choose the relevant workflow
+
+1. **Architecture or config review:** Read [references/architecture.md](references/architecture.md). Inspect the current files first; distinguish generated files, application settings, global extensions, and per-subscription extensions.
+2. **Initial deployment or airport switch:** Read [references/cutover-runbook.md](references/cutover-runbook.md) completely. Produce a backup and rollback path before changing runtime state.
+3. **Failure diagnosis:** Read [references/troubleshooting.md](references/troubleshooting.md). Start from observed business symptoms and use the smallest evidence-producing experiment.
+4. **Generating the three core files:** Use the templates in `assets/templates/` as reviewable starting points. Merge with existing behavior; never overwrite an existing global file blindly.
+
+## Operating method
+
+- Before edits, state 3–6 steps and the exact files in scope.
+- Re-read the current state at execution time. Subscription updates, selected nodes, TUN state, and generated rules are mutable.
+- Keep runtime changes limited to the global Merge, global Script, and local static provider. Handle only per-subscription extensions that actually conflict.
+- Let Clash Verge generate the real final `clash-verge.yaml`, then validate that file with the bundled Mihomo binary. Mihomo does not execute Clash Verge JavaScript by itself.
+- Separate three facts when reporting a node:
+  - basic reachability;
+  - direct-service capability;
+  - capability as a transit for the chained static exit.
+- Require real user-visible service checks before declaring success. A node may fail Gemini directly yet still work perfectly as the static exit's transit.
+- Stop immediately at the runbook's rescue threshold. Restore the independent channel first, confirm Codex recovery, then close Clash TUN or roll back.
+
+## Scope control
+
+Do not introduce a test framework, renderer, six-subscription offline pipeline, daemon, capability database, scheduled guard, remote rule dependency, or automatic node classifier unless repeated evidence justifies it and the user explicitly approves the added architecture.
+
+Do not promise compatibility with every future Clash Verge/Mihomo version. Instead, preserve stable public primitives, validate the generated configuration after upgrades, and retain a tested rollback.
