@@ -35,6 +35,7 @@ Build or maintain a small, reviewable Clash Verge control plane in which the act
   - direct-service capability;
   - capability as a transit for the chained static exit.
 - Require real user-visible service checks before declaring success. A node may fail Gemini directly yet still work perfectly as the static exit's transit.
+- When OAuth appears to go direct, inspect the runtime connection's `network`, `rule`, `rulePayload`, and `chains`. If a specific OAuth host uses UDP 443 while the selected static exit has `udp: false`, reject UDP for that exact host before its proxy rule, then verify TCP fallback and the actual chain. An exit observation alone does not justify switching to global mode.
 - Stop immediately at the runbook's rescue threshold. Restore the independent channel first, confirm Codex recovery, then close Clash TUN or roll back.
 
 ## Scope control

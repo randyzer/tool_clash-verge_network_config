@@ -233,7 +233,17 @@ Shadowrocket 与 Clash TUN 同时保持开启时，普通网络可能仍然工�
 - Clash Verge/Mihomo 升级后重新生成真实配置并做代表性业务验证。
 - 不因一次故障重新引入六机场池、能力平台、守护进程或复杂自动化。
 
-## 12. 可复用结论
+## 12. OAuth QUIC 直连事件
+
+后续任务报告美国节点和 TUN 已开启，但 OpenAI OAuth 仍直连，并把原因归于 rule 模式。运行时核对发现，OpenAI 域名规则顺序正确，普通 TCP 流量正常走代理，异常集中在 `auth.openai.com` 的 UDP 443 请求。
+
+异常连接显示空命中规则、`chains=[DIRECT]` 和实际收发数据。静态 SOCKS5 出口设置了 `udp: false`。结合 Mihomo 对“不支持 UDP 的代理继续向下匹配”的机制，根因定位到 QUIC 与静态出口的 UDP 能力不匹配。[Mihomo 路由规则](https://wiki.metacubex.one/en/config/rules/#priority)
+
+最小修复是在 OpenAI 域名规则之前增加 `AND,((DOMAIN,auth.openai.com),(NETWORK,UDP)),REJECT`，让浏览器回落 TCP。回归要检查新连接的协议、`DomainSuffix/openai.com` 命中和实际代理链，并确认新请求没有 UDP 直连。静态出口与机场回退分支应分别记录，已有连接可能沿用创建时的出口。
+
+本次经验进一步明确，节点位置、TUN 开关和路由模式不足以解释单个请求的路径。协议、代理 UDP 能力、运行时命中与代理链能形成完整证据。修复范围限定到已复现主机，保留其他服务的 UDP 能力与原有业务规则。
+
+## 13. 可复用结论
 
 1. 最可靠的解耦不是更多策略组，而是稳定策略名和严格文件边界。
 2. 机场直出能力、静态中转能力和健康检查是三种不同事实。

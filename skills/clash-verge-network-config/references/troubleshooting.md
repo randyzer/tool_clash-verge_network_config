@@ -78,6 +78,24 @@
 
 **修复：** 最终 Script 的来源必须是已批准架构和当前需要保留的行为；故障目录最多作为恢复证据，不能直接复用代码或凭据。
 
+### 7. OpenAI OAuth 在规则模式下通过 QUIC 直连
+
+复现时 TUN 已开启，`DOMAIN-SUFFIX,openai.com,FOREIGN` 位于大陆规则之前。`auth.openai.com` 的运行时连接却显示 `network=udp`、目标端口 443、空 `rule`/`rulePayload` 和 `chains=[DIRECT]`，并有真实收发数据。普通 TCP OpenAI 流量能正常命中代理规则。
+
+静态 SOCKS5 出口设置了 `udp: false`。Mihomo 路由文档说明，UDP 请求遇到不支持 UDP 的代理会继续向下匹配。本次证据指向 OAuth QUIC 与出口 UDP 能力不匹配，最终形成直连。排障时应同时检查协议、命中规则、代理链和出口能力。[Mihomo 路由规则](https://wiki.metacubex.one/en/config/rules/#priority)
+
+在 `DOMAIN-SUFFIX,openai.com,FOREIGN` 之前加入精确规则，让浏览器回落 TCP。
+
+```javascript
+"AND,((DOMAIN,auth.openai.com),(NETWORK,UDP)),REJECT",
+```
+
+应用后检查目标规则恰好一条并位于 OpenAI 域名规则之前，再对真实最终配置执行 Mihomo 校验。创建专用后台页访问 `https://auth.openai.com/choose-an-account`，仅观察页面和连接。验收要求新连接为 TCP 443，`rule=DomainSuffix`、`rulePayload=openai.com`，代理链包含静态出口和业务策略组，且新请求没有 UDP 直连。若回归连接使用 `TRANSIT`，应记录自动回退状态，并在静态链路恢复后用新连接复核。
+
+此修复仅拒绝指定 OAuth 主机的 UDP。全局封锁 UDP 443 会扩大到视频、通话等其他业务。`udp: true` 必须以代理服务真实能力为依据，修改声明无法赋予代理 UDP 支持。切换 global 会改变全部规则行为，也无法证明当前出口可承载 QUIC。
+
+服务模式下，本地控制器实际 socket 可能与生成配置记录不同。以运行进程参数确认实际入口。读取 `/connections` 时先处理 HTTP chunked 编码，再解析 JSON，只输出目标主机的安全字段。解码异常时抑制响应正文，避免错误信息带出其他连接、IP 或节点数据。
+
 ## 脱敏读取日志
 
 不要直接输出完整日志。先通过白名单提取时间、级别、组件、错误类别和不含查询参数的主机名，再屏蔽：

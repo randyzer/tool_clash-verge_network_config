@@ -56,6 +56,7 @@ function buildRules() {
 
     // OpenAI / ChatGPT / Codex.
     "DOMAIN-SUFFIX,chatgpt.com,FOREIGN",
+    "AND,((DOMAIN,auth.openai.com),(NETWORK,UDP)),REJECT",
     "DOMAIN-SUFFIX,openai.com,FOREIGN",
     "DOMAIN-SUFFIX,oaistatic.com,FOREIGN",
     "DOMAIN-SUFFIX,oaiusercontent.com,FOREIGN",
