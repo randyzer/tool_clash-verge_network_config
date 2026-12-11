@@ -14,7 +14,8 @@ Build or maintain a small, reviewable Clash Verge control plane in which the act
 - Treat `TRANSIT` as a manually selected current-airport node. Do not infer AI capability from its name, location label, latency, or HTTP 204 result.
 - Route the static proxy through `TRANSIT` with `dialer-proxy`; keep its credentials only in a local, permission-restricted provider file.
 - Prefer the static exit for foreign traffic. Allow fallback to the verified current-airport path only when continuity is more important than stable public IP.
-- Pin the explicit Gemini/Google AI endpoints to `STATIC-EGRESS` when the current airport cannot serve Google AI directly. Keep OpenAI/ChatGPT/Codex on `FOREIGN` with `FOREIGN-AUTO` for continuity. Validate new connections after changing this policy because established connections retain their original exit.
+- Keep the confirmed Gemini/Google AI, Antigravity, and Claude endpoints in the template's single `STATIC_DOMAIN_MATCHERS` list. Generate a UDP `REJECT` guard followed by a `STATIC-EGRESS` route for every matcher, ahead of application direct rules and geographic rules. Preserve private-network callbacks. A static route alone can be skipped for unsupported UDP, including the final MATCH, after which the core can default to DIRECT.
+- Keep OpenAI/ChatGPT/Codex on `FOREIGN` with `FOREIGN-AUTO` for continuity, preserving the existing OpenAI OAuth UDP guard. Validate new connections after policy changes because established connections retain their original exit.
 - Keep an independent rescue channel available during every live cutover. Codex cannot be the only recovery mechanism for its own network.
 - Never output subscription URLs, tokens, Clash secrets, proxy credentials, full node definitions, or unredacted logs.
 
@@ -37,6 +38,7 @@ Build or maintain a small, reviewable Clash Verge control plane in which the act
   - capability as a transit for the chained static exit.
 - Require real user-visible service checks before declaring success. A node may fail Gemini directly yet still work perfectly as the static exit's transit.
 - When OAuth appears to go direct, inspect the runtime connection's `network`, `rule`, `rulePayload`, and `chains`. If a specific OAuth host uses UDP 443 while the selected static exit has `udp: false`, reject UDP for that exact host before its proxy rule, then verify TCP fallback and the actual chain. An exit observation alone does not justify switching to global mode.
+- Run `node tests/static-routing.test.cjs` from the repository root for template changes. Also verify the generated config with Mihomo and send independent-source UDP probes to the live SOCKS ingress, checking per-domain REJECT hits and zero protected DIRECT connections. Record TCP static-chain evidence separately from a logged-in service response. Core reachability and UDP rejection alone do not establish account/service availability.
 - Stop immediately at the runbook's rescue threshold. Restore the independent channel first, confirm Codex recovery, then close Clash TUN or roll back.
 
 ## Scope control

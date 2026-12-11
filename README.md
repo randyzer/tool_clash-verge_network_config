@@ -7,7 +7,7 @@
 - 中国大陆服务直连，境外服务走代理。
 - 每次只启用一个机场，但需要随时切换机场供应商。
 - AI 与重要境外账号优先经过固定静态出口。
-- Gemini／Google AI 的关键域名固定经过静态出口，避免回退到不支持该服务的机场出口。
+- Gemini、Google AI、Antigravity、Claude 的已确认关键域名固定经过静态出口，UDP 被精确拒绝以促使应用回落 TCP。
 - 静态出口异常时允许回退当前机场，优先保证 Codex/ChatGPT 可继续工作。
 - 希望修改可审查、可验证、可回滚，并尽量不受机场命名和 Clash Verge 升级影响。
 
@@ -56,7 +56,8 @@ docs/project-retrospective.md        # 项目方案、执行经过和经验总�
 ```text
 大陆流量 ───────────────────────────────→ DIRECT
 
-Google AI 关键域名 → STATIC-EGRESS → TRANSIT → 当前机场节点
+受保护 AI 域名的 UDP → REJECT
+受保护 AI 域名的 TCP → STATIC-EGRESS → TRANSIT → 当前机场节点
 
 其他境外流量 → FOREIGN → FOREIGN-AUTO
                          ├─ STATIC-EGRESS → TRANSIT → 当前机场节点
@@ -64,3 +65,5 @@ Google AI 关键域名 → STATIC-EGRESS → TRANSIT → 当前机场节点
 ```
 
 详细设计见 [architecture.md](skills/clash-verge-network-config/references/architecture.md)，实施步骤见 [cutover-runbook.md](skills/clash-verge-network-config/references/cutover-runbook.md)。
+
+运行 `node tests/static-routing.test.cjs` 可验证 UDP 拒绝、TCP 静态路由、优先级、Claude 子域名及 Codex 回退。测试使用假节点和请求元数据，运行配置仍需 Mihomo 校验与真实业务验收。

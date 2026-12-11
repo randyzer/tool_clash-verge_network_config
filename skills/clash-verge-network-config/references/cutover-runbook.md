@@ -60,9 +60,12 @@ provider 要求：
    - `FOREIGN-AUTO` 顺序为静态出口、机场回退；
    - 订阅专属业务规则已消失，统一规则没有重复；
    - provider 存在且引用关系无循环。
+   - 每个 `STATIC_DOMAIN_MATCHERS` 条目恰好对应一条 UDP `REJECT` 和一条静态路由，位于普通应用直连和大陆分类之前。
 9. 使用 Clash Verge 内置的 Mihomo 对真实最终文件执行配置检查。退出码非 0 时，在进入切换窗口前恢复文件。
 
 Mihomo 不执行 Clash Verge 的 JavaScript。不能把三个源文件复制到临时目录后直接用 `mihomo -t`，并声称验证了真实最终配置。
+
+域名清单修改后运行 `node tests/static-routing.test.cjs`。在实际内核的 SOCKS UDP 入口为各域名使用独立源端口发送探针，比较规则命中增量，同时检查受保护域名没有 `DIRECT` 连接。共用源端口可能复用 UDP 会话，导致多个探针无法产生独立规则命中。完成协议验证后，分别验收 Gemini 真实回复及 Claude、Antigravity 的已登录业务。未取得真实业务结果时保留待验收标记。
 
 ## 5. 候选 `TRANSIT`
 
@@ -118,7 +121,7 @@ Mihomo 不执行 Clash Verge 的 JavaScript。不能把三个源文件复制到�
 
 1. 将 `FOREIGN` 改为 `FOREIGN-AUTO`。
 2. 确认当前实际分支仍为 `STATIC-EGRESS`。
-   同时确认 Google AI 关键域名命中 `STATIC-EGRESS`，OpenAI 仍命中 `FOREIGN`。策略变更后以新建连接为准，已有长连接可能继续使用旧出口。
+   同时确认受保护 AI 关键域名的 TCP 命中 `STATIC-EGRESS`、UDP 命中 `REJECT`，OpenAI 仍命中 `FOREIGN`。策略变更后以新建连接为准，已有长连接可能继续使用旧出口。
 3. 保持 Clash TUN 开启，应急 VPN 断开、应用打开。
 4. 不因一次 UI 健康检查 `Error` 立刻改配置；真实业务仍正常时先观察并记录。
 

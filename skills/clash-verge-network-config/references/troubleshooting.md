@@ -104,6 +104,25 @@
 
 短时对比中机场和静态路径各 18 次探测均成功，历史探测失败的底层原因仍未查明。这项修复防止 Google AI 回退到能力不匹配的机场出口，不能将其视作静态链路稳定性的保证。系统代理经过本地转发程序时，Clash 进程字段可能显示转发程序名，应结合 App 本地连接与目标域名判断归属。
 
+### 9. 静态路由被不支持的 UDP 跳过，最终默认直连
+
+后续复现显示 `gemini.google.com` 使用 UDP 443，运行规则指向 `STATIC-EGRESS`，但连接的规则字段为空且代理链为 `DIRECT`，并存在实际数据传输。静态 SOCKS5 节点设置了 `udp: false`。
+
+在实际运行的 Mihomo v1.19.34 中，`match()` 遇到 UDP 且目标 adapter 不支持 UDP 时执行 `continue`。`select` 将 UDP 能力委托给当前节点，`fallback` 将其委托给当前健康节点。后续 `FOREIGN` 和 `MATCH` 也可能因为同一能力限制被跳过。遍历结束后函数返回 `proxies["DIRECT"], nil, nil`，形成空规则字段的默认直连。[选路源码](https://github.com/MetaCubeX/mihomo/blob/v1.19.34/tunnel/tunnel.go#L684)、[Selector UDP 能力](https://github.com/MetaCubeX/mihomo/blob/v1.19.34/adapter/outboundgroup/selector.go#L42)、[Fallback UDP 能力](https://github.com/MetaCubeX/mihomo/blob/v1.19.34/adapter/outboundgroup/fallback.go#L66)
+
+前一版只固定了域名的策略名，验收侧重 TCP 成功，遗漏了协议不支持时的落点。审计还发现 Claude 没有专用静态规则。完整修复以 `STATIC_DOMAIN_MATCHERS` 统一管理已确认域名，为每项生成下列配对，并置于普通应用直连与地理规则之前。
+
+```text
+AND,((DOMAIN,example-ai.example),(NETWORK,UDP)),REJECT
+DOMAIN,example-ai.example,STATIC-EGRESS
+```
+
+该机制同时支持 `DOMAIN-SUFFIX`，确保 Claude 认证、API、内容子域名沿用同一策略。UDP 被明确拒绝后，支持协议降级的客户端可重试 TCP。静态链路连接失败时，受保护的 TCP 请求保留错误或等待恢复，Codex/ChatGPT 继续使用各自的回退策略。
+
+回归脚本 `tests/static-routing.test.cjs` 对旧脚本复现 `DIRECT`，对新脚本验证每个保护项的 TCP/UDP 落点、优先级、后缀边界、去重与 Codex 回退。实际内核另用独立 UDP 源端口测试全部 44 个匹配项，44 个拒绝规则均产生命中，受保护域名直连连接数为 0。共享一个 UDP 源端口的首轮探针只命中部分规则，原因是复用了 UDP 会话，因此后续真实探针必须隔离源端口。
+
+已确认域名清单与协议测试不能替代已登录 App 的回答验证。分别记录规则加载、实际 UDP 拒绝、TCP 静态代理链、账号会话四类结果。发现缺少 App 或登录态时，保留该项待验收并说明具体原因。
+
 ## 脱敏读取日志
 
 不要直接输出完整日志。先通过白名单提取时间、级别、组件、错误类别和不含查询参数的主机名，再屏蔽：

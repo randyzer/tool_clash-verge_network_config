@@ -251,7 +251,17 @@ Gemini Mac App 提示区域不可用（1060）。现场发现网页和 API 请�
 
 机场和静态路径各 18 次短时探测全部成功，仍缺少此前静态链路失败的底层错误证据。最终策略按已验证服务能力处理回退边界，静态链路故障时 Google AI 等待恢复，Codex/ChatGPT 可继续回退机场。
 
-## 14. 可复用结论
+## 14. 完整静态出口约束与 UDP 回归（2026-12-11）
+
+Gemini 再次失败时抓到 `gemini.google.com` 的 UDP 443 连接走 `DIRECT`。结合运行内核 v1.19.34 的源码，确认静态策略因不支持 UDP 而被跳过，后续规则同样被跳过后触发默认直连。此前的静态域名修复只验证了 TCP 成功，未验证不支持协议时的行为，同时漏配 Claude 专用规则。
+
+最终改为单一 `STATIC_DOMAIN_MATCHERS` 清单，为已确认的 Gemini、Google AI、Antigravity、Claude API/认证/内容域名生成 UDP 拒绝和 TCP 静态路由配对，共 44 个匹配项。它们位于普通应用直连和地理分类之前，保留局域网回调和 Codex/ChatGPT 的自动回退。新域名依据官方网络清单或运行连接继续补充。[Claude 网络要求](https://code.claude.com/docs/en/network-config#network-access-requirements)、[Antigravity 网络清单](https://antigravity.google/docs/enterprise/#network-allowlists-and-mtls-endpoints)
+
+新增可直接由 Node 运行的回归脚本。旧脚本复现 Gemini UDP 默认直连，新脚本通过规则配对、协议落点、优先级、Claude 后缀边界和 Codex 回退检查。真实最终配置通过 Mihomo 校验，实际内核的 44 个独立源端口 UDP 探针全部命中拒绝规则，未观察到受保护域名直连。
+
+经验修正为：静态策略名表达出口选择，完整约束还必须覆盖协议能力和失败落点。TCP 成功不足以证明 UDP 不会绕行。域名路由检查、真实协议探针和已登录业务回答应分别验证并如实记录，不能互相替代。
+
+## 15. 可复用结论
 
 1. 最可靠的解耦不是更多策略组，而是稳定策略名和严格文件边界。
 2. 机场直出能力、静态中转能力和健康检查是三种不同事实。

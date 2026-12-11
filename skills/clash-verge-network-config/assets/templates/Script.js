@@ -40,6 +40,63 @@ function buildGroups(nodeNames) {
   ];
 }
 
+// Each protected matcher gets a UDP guard and a static route from this single list.
+const STATIC_DOMAIN_MATCHERS = [
+  "DOMAIN,gemini.google.com",
+  "DOMAIN,bard.google.com",
+  "DOMAIN,generativelanguage.googleapis.com",
+  "DOMAIN,aistudio.google.com",
+  "DOMAIN,oauth2.googleapis.com",
+  "DOMAIN,serviceusage.googleapis.com",
+  "DOMAIN,cloudaicompanion.googleapis.com",
+  "DOMAIN,cloudcode-pa.googleapis.com",
+  "DOMAIN,cloudresourcemanager.googleapis.com",
+  "DOMAIN,people.googleapis.com",
+  "DOMAIN,firebaselogging-pa.googleapis.com",
+  "DOMAIN,feedback-pa.googleapis.com",
+  "DOMAIN,apihub.googleapis.com",
+  "DOMAIN,robinfrontend-pa.googleapis.com",
+  "DOMAIN,geller-pa.googleapis.com",
+  "DOMAIN,aisandbox-pa.googleapis.com",
+  "DOMAIN,aida.googleapis.com",
+  "DOMAIN,lh3.googleusercontent.com",
+  "DOMAIN,lh5.googleusercontent.com",
+  "DOMAIN,geminiweb-pa.clients6.google.com",
+  "DOMAIN,gemini.gstatic.com",
+  "DOMAIN,accounts.google.com",
+  "DOMAIN,businessaicode.googleapis.com",
+  "DOMAIN,businessaicode.us.rep.googleapis.com",
+  "DOMAIN,businessaicode.eu.rep.googleapis.com",
+  "DOMAIN,businessaicode.mtls.googleapis.com",
+  "DOMAIN,aiplatform.googleapis.com",
+  "DOMAIN,aiplatform.us.rep.googleapis.com",
+  "DOMAIN,aiplatform.eu.rep.googleapis.com",
+  "DOMAIN,aiplatform.mtls.googleapis.com",
+  "DOMAIN,discoveryengine.googleapis.com",
+  "DOMAIN,us-discoveryengine.googleapis.com",
+  "DOMAIN,eu-discoveryengine.googleapis.com",
+  "DOMAIN,discoveryengine.mtls.googleapis.com",
+  "DOMAIN,us-discoveryengine.mtls.googleapis.com",
+  "DOMAIN,eu-discoveryengine.mtls.googleapis.com",
+  "DOMAIN-SUFFIX,antigravity.google",
+  "DOMAIN-SUFFIX,claude.ai",
+  "DOMAIN-SUFFIX,claude.com",
+  "DOMAIN-SUFFIX,anthropic.com",
+  "DOMAIN-SUFFIX,claudeusercontent.com",
+  "DOMAIN-SUFFIX,claudemcpcontent.com",
+  "DOMAIN-SUFFIX,hcaptcha.com",
+  "DOMAIN,challenges.cloudflare.com",
+];
+
+function buildStaticRules() {
+  const rules = [];
+  for (const matcher of STATIC_DOMAIN_MATCHERS) {
+    rules.push(`AND,((${matcher}),(NETWORK,UDP)),REJECT`);
+    rules.push(`${matcher},STATIC-EGRESS`);
+  }
+  return rules;
+}
+
 function buildRules() {
   return [
     "GEOSITE,private,DIRECT",
@@ -48,6 +105,7 @@ function buildRules() {
     "IP-CIDR,172.16.0.0/12,DIRECT,no-resolve",
     "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve",
     "IP-CIDR,169.254.0.0/16,DIRECT,no-resolve",
+    ...buildStaticRules(),
 
     // Optional local direct applications. Keep only verified paths.
     "PROCESS-NAME,RustDesk,DIRECT",
@@ -60,29 +118,6 @@ function buildRules() {
     "DOMAIN-SUFFIX,openai.com,FOREIGN",
     "DOMAIN-SUFFIX,oaistatic.com,FOREIGN",
     "DOMAIN-SUFFIX,oaiusercontent.com,FOREIGN",
-
-    // Gemini / Google AI / IDE endpoints verified for this architecture.
-    "DOMAIN,gemini.google.com,STATIC-EGRESS",
-    "DOMAIN,bard.google.com,STATIC-EGRESS",
-    "DOMAIN,generativelanguage.googleapis.com,STATIC-EGRESS",
-    "DOMAIN,aistudio.google.com,STATIC-EGRESS",
-    "DOMAIN,oauth2.googleapis.com,STATIC-EGRESS",
-    "DOMAIN,serviceusage.googleapis.com,STATIC-EGRESS",
-    "DOMAIN,cloudaicompanion.googleapis.com,STATIC-EGRESS",
-    "DOMAIN,cloudcode-pa.googleapis.com,STATIC-EGRESS",
-    "DOMAIN,cloudresourcemanager.googleapis.com,STATIC-EGRESS",
-    "DOMAIN,people.googleapis.com,STATIC-EGRESS",
-    "DOMAIN,firebaselogging-pa.googleapis.com,STATIC-EGRESS",
-    "DOMAIN,feedback-pa.googleapis.com,STATIC-EGRESS",
-    "DOMAIN,apihub.googleapis.com,STATIC-EGRESS",
-    "DOMAIN,robinfrontend-pa.googleapis.com,STATIC-EGRESS",
-    "DOMAIN,geller-pa.googleapis.com,STATIC-EGRESS",
-    "DOMAIN,aisandbox-pa.googleapis.com,STATIC-EGRESS",
-    "DOMAIN,aida.googleapis.com,STATIC-EGRESS",
-    "DOMAIN,lh3.googleusercontent.com,STATIC-EGRESS",
-    "DOMAIN,lh5.googleusercontent.com,STATIC-EGRESS",
-    "DOMAIN,geminiweb-pa.clients6.google.com,STATIC-EGRESS",
-    "DOMAIN,gemini.gstatic.com,STATIC-EGRESS",
 
     // Foreign social and Lark international domains.
     "DOMAIN-SUFFIX,x.com,FOREIGN",
