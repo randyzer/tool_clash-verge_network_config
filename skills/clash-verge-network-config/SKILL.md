@@ -14,6 +14,7 @@ Build or maintain a small, reviewable Clash Verge control plane in which the act
 - Treat `TRANSIT` as a manually selected current-airport node. Do not infer AI capability from its name, location label, latency, or HTTP 204 result.
 - Route the static proxy through `TRANSIT` with `dialer-proxy`; keep its credentials only in a local, permission-restricted provider file.
 - Prefer the static exit for foreign traffic. Allow fallback to the verified current-airport path only when continuity is more important than stable public IP.
+- Pin the explicit Gemini/Google AI endpoints to `STATIC-EGRESS` when the current airport cannot serve Google AI directly. Keep OpenAI/ChatGPT/Codex on `FOREIGN` with `FOREIGN-AUTO` for continuity. Validate new connections after changing this policy because established connections retain their original exit.
 - Keep an independent rescue channel available during every live cutover. Codex cannot be the only recovery mechanism for its own network.
 - Never output subscription URLs, tokens, Clash secrets, proxy credentials, full node definitions, or unredacted logs.
 

@@ -7,7 +7,7 @@
 核心需求：
 
 - 中国大陆服务优先 `DIRECT`。
-- 境外服务统一引用 `FOREIGN`。
+- 普通境外服务和 OpenAI 引用 `FOREIGN`，Google AI 关键域名固定引用 `STATIC-EGRESS`。
 - `FOREIGN` 正常优先固定静态出口。
 - 静态出口基础连通性失败时，可回退当前机场以优先维持 Codex/ChatGPT。
 - 修改失败可恢复到实施前状态，且回滚不依赖 Codex 在线。
@@ -17,7 +17,9 @@
 ```text
 中国大陆流量 ─────────────────────────────→ DIRECT
 
-境外流量
+Google AI 关键域名 → STATIC-EGRESS → TRANSIT → 当前机场节点 → 固定静态出口
+
+其他境外流量
    ↓
 FOREIGN（select，人工控制总入口）
    ↓ 默认选择
@@ -85,7 +87,7 @@ FOREIGN-AUTO（fallback）
 ### `FOREIGN`
 
 - 类型为 `select`，成员为 `FOREIGN-AUTO`、`STATIC-EGRESS`、`TRANSIT`。
-- 所有境外业务规则只引用该稳定名称。
+- 普通境外业务与 OpenAI 规则引用该稳定名称，Google AI 关键域名直接引用 `STATIC-EGRESS`。
 
 ## 5. 路由顺序
 
@@ -94,7 +96,7 @@ Mihomo 自上而下首条命中。推荐顺序：
 1. 私有域名、局域网和私有 IP → `DIRECT`。
 2. 必须整 App 直连的精确路径规则 → `DIRECT`。
 3. OpenAI、ChatGPT、Codex → `FOREIGN`。
-4. Gemini、Antigravity、Google AI 登录/API → `FOREIGN`。
+4. Gemini、Antigravity、Google AI 登录/API → `STATIC-EGRESS`。
 5. X、Instagram、Threads、Reddit 等境外社交 → `FOREIGN`。
 6. Lark 国际域名 → `FOREIGN`。
 7. 飞书中国大陆域名 → `DIRECT`。
@@ -103,6 +105,8 @@ Mihomo 自上而下首条命中。推荐顺序：
 10. `GEOIP,CN` → `DIRECT`。
 11. `GEOSITE,geolocation-!cn` → `FOREIGN`。
 12. `MATCH` → `FOREIGN`。
+
+Google AI 固定静态出口意味着静态链路故障时这些关键域名暂时不可用。Codex/ChatGPT 仍可经 `FOREIGN-AUTO` 回退机场。该策略适用于机场直出已证实不支持 Google AI 的场景。模板仅固定列出的精确域名，包含 Gemini App 核心接口 `robinfrontend-pa.googleapis.com`、网页接口 `geminiweb-pa.clients6.google.com` 和 `gemini.gstatic.com` 资源域名。
 
 关键边界：
 

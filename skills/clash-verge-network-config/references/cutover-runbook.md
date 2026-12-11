@@ -98,7 +98,7 @@ Mihomo 不执行 Clash Verge 的 JavaScript。不能把三个源文件复制到�
 - 普通大陆和境外网页。
 - ChatGPT 一次真实回答。
 - 当前 Codex 会话和一条新请求的完整回复。
-- Gemini、Antigravity（用于记录直接回退能力，不是成为静态中转的绝对前提）。
+- 如需验证 Gemini、Antigravity 的机场直出能力，先核对它们的目标策略。模板中的关键域名固定为 `STATIC-EGRESS`，仅选择 `FOREIGN=TRANSIT` 不会改变这些域名的路径。单独授权并制定可回滚实验后，才可将其结果记为机场直出证据。
 
 结果分类：
 
@@ -118,6 +118,7 @@ Mihomo 不执行 Clash Verge 的 JavaScript。不能把三个源文件复制到�
 
 1. 将 `FOREIGN` 改为 `FOREIGN-AUTO`。
 2. 确认当前实际分支仍为 `STATIC-EGRESS`。
+   同时确认 Google AI 关键域名命中 `STATIC-EGRESS`，OpenAI 仍命中 `FOREIGN`。策略变更后以新建连接为准，已有长连接可能继续使用旧出口。
 3. 保持 Clash TUN 开启，应急 VPN 断开、应用打开。
 4. 不因一次 UI 健康检查 `Error` 立刻改配置；真实业务仍正常时先观察并记录。
 

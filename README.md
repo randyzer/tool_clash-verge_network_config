@@ -7,6 +7,7 @@
 - 中国大陆服务直连，境外服务走代理。
 - 每次只启用一个机场，但需要随时切换机场供应商。
 - AI 与重要境外账号优先经过固定静态出口。
+- Gemini／Google AI 的关键域名固定经过静态出口，避免回退到不支持该服务的机场出口。
 - 静态出口异常时允许回退当前机场，优先保证 Codex/ChatGPT 可继续工作。
 - 希望修改可审查、可验证、可回滚，并尽量不受机场命名和 Clash Verge 升级影响。
 
@@ -55,7 +56,9 @@ docs/project-retrospective.md        # 项目方案、执行经过和经验总�
 ```text
 大陆流量 ───────────────────────────────→ DIRECT
 
-境外流量 → FOREIGN → FOREIGN-AUTO
+Google AI 关键域名 → STATIC-EGRESS → TRANSIT → 当前机场节点
+
+其他境外流量 → FOREIGN → FOREIGN-AUTO
                          ├─ STATIC-EGRESS → TRANSIT → 当前机场节点
                          └─ TRANSIT        → 当前机场出口
 ```
