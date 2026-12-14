@@ -67,11 +67,14 @@ for (const matcher of api.matchers) {
   }
 }
 
-for (const host of ["gemini.google.com", "robinfrontend-pa.googleapis.com", "cloudcode-pa.googleapis.com", "businessaicode.googleapis.com", "antigravity.google", "claude.ai", "api.anthropic.com", "platform.claude.com", "bridge.claudeusercontent.com"]) {
-  assert.equal(route(rules, host, "tcp"), "STATIC-EGRESS", host);
-  assert.equal(route(rules, host, "udp"), "REJECT", host);
-}
-for (const host of ["chatgpt.com", "api.openai.com", "claude.ai.example.org", "notclaude.ai"]) {
+// Keep acceptance inputs independent from the generator, including when fallback supports UDP.
+const required = Object.values(require("./required-hosts.json")).flat();
+assert.deepEqual(required.filter(host => route(rules, host, "tcp") !== "STATIC-EGRESS" ||
+  [false, true].some(udp => route(rules, host, "udp", udp) !== "REJECT")), [], "unprotected endpoints");
+for (const host of ["chatgpt.com", "ws.chatgpt.com", "codex-cloud-environments.chatgpt.com",
+  "api.openai.com", "auth.openai.com", "cdn.oaistatic.com", "files.oaiusercontent.com",
+  "claude.ai.example.org", "notclaude.ai", "daily-cloudcode-pa.googleapis.com.example.org",
+  "www.googleapis.com", "storage.googleapis.com", "play.googleapis.com", "www.gstatic.com"]) {
   assert.equal(route(rules, host, "tcp"), "FOREIGN", host);
 }
 assert.equal(route(rules, "auth.openai.com", "udp"), "REJECT");
@@ -84,6 +87,8 @@ const fakeConfig = {
 const result = api.main(fakeConfig, "regression");
 assert.equal(result["proxy-groups"].find(group => group.name === "TRANSIT").proxies.join(","), "TEST-NODE");
 assert.equal(result["proxy-groups"].find(group => group.name === "FOREIGN-AUTO").proxies.join(","), "STATIC-EGRESS,TRANSIT");
+assert.equal(result["proxy-groups"].find(group => group.name === "FOREIGN").proxies.join(","), "FOREIGN-AUTO,STATIC-EGRESS,TRANSIT");
+assert.equal(result["proxy-groups"].find(group => group.name === "FOREIGN-AUTO").type, "fallback");
 assert(result.rules.includes("GEOSITE,cn,DIRECT"));
 assert(result.rules.includes("PROCESS-PATH-REGEX,^/Applications/WorkBuddy\\.app/.*,DIRECT"));
 const before = JSON.stringify(result);

@@ -43,6 +43,7 @@ function buildGroups(nodeNames) {
 // Each protected matcher gets a UDP guard and a static route from this single list.
 const STATIC_DOMAIN_MATCHERS = [
   "DOMAIN,gemini.google.com",
+  "DOMAIN,enterprise.gemini.google.com",
   "DOMAIN,bard.google.com",
   "DOMAIN,generativelanguage.googleapis.com",
   "DOMAIN,aistudio.google.com",
@@ -50,6 +51,9 @@ const STATIC_DOMAIN_MATCHERS = [
   "DOMAIN,serviceusage.googleapis.com",
   "DOMAIN,cloudaicompanion.googleapis.com",
   "DOMAIN,cloudcode-pa.googleapis.com",
+  "DOMAIN,daily-cloudcode-pa.googleapis.com",
+  "DOMAIN,aicode.googleapis.com",
+  "DOMAIN,antigravity.google.com",
   "DOMAIN,cloudresourcemanager.googleapis.com",
   "DOMAIN,people.googleapis.com",
   "DOMAIN,firebaselogging-pa.googleapis.com",

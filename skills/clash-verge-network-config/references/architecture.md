@@ -107,9 +107,11 @@ Mihomo 自上而下评估规则。目标策略不支持请求协议时，匹配�
 11. `GEOSITE,geolocation-!cn` → `FOREIGN`。
 12. `MATCH` → `FOREIGN`。
 
-静态链路故障时，受保护 AI 域名的 TCP 请求等待恢复或报错，Codex/ChatGPT 仍可经 `FOREIGN-AUTO` 回退机场。`STATIC_DOMAIN_MATCHERS` 是唯一域名清单，自动生成每项的 UDP 拒绝和静态路由，避免手写规则不同步。
+静态链路故障时，受保护 AI 域名的 TCP 请求等待恢复或报错，Codex/ChatGPT 仍可经 `FOREIGN-AUTO` 回退机场。`STATIC_DOMAIN_MATCHERS` 是规则生成的唯一域名清单，自动生成每项的 UDP 拒绝和静态路由，避免手写规则不同步。验收样本另在 `tests/required-hosts.json` 独立维护，实际日志中的未知域名仍需反查；清单内全部通过不代表服务域名已经完整。
 
 清单保留实测的 Gemini 核心、网页、资源域名，补充 Antigravity 官方列出的精确 API 端点、Google 登录，以及 Claude 的 API、认证和内容域名。Claude 登录所需的 hCaptcha 与 Cloudflare 检查使用明确域名纳入同一出口。共享登录与验证域名的其他使用者也会采用该静态策略。代理只能根据可见的域名元数据匹配，新增服务域名需要依据官方资料或实际连接补充。
+
+2026-12-14 补入 `daily-cloudcode-pa.googleapis.com`、`aicode.googleapis.com`、`enterprise.gemini.google.com`、`antigravity.google.com`，保护项由 44 增至 48。共享的 `www.googleapis.com`、`play.googleapis.com` 等保留原策略。未知主机先核对实际用途，不以宽后缀替代证据。
 
 Antigravity 模型/API 端点可见于官方网络清单，更新下载中共享的整个存储域名没有纳入静态清单。Claude 的网络说明同时列出了 API、登录与内容来源。[Antigravity 网络清单](https://antigravity.google/docs/enterprise/#network-allowlists-and-mtls-endpoints)、[Claude 网络要求](https://code.claude.com/docs/en/network-config#network-access-requirements)
 

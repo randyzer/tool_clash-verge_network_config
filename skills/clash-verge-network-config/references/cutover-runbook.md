@@ -67,6 +67,22 @@ Mihomo 不执行 Clash Verge 的 JavaScript。不能把三个源文件复制到�
 
 域名清单修改后运行 `node tests/static-routing.test.cjs`。在实际内核的 SOCKS UDP 入口为各域名使用独立源端口发送探针，比较规则命中增量，同时检查受保护域名没有 `DIRECT` 连接。共用源端口可能复用 UDP 会话，导致多个探针无法产生独立规则命中。完成协议验证后，分别验收 Gemini 真实回复及 Claude、Antigravity 的已登录业务。未取得真实业务结果时保留待验收标记。
 
+### 域名覆盖验收
+
+应用升级、地区拒绝、域名规则变动后，从仓库根目录执行。先将 `C` 设为已核实的 Clash Verge 数据目录，将 `APP_LOG` 设为单个应用的诊断日志路径。也可用 `-` 从标准输入接收已脱敏的主机名。不要传入聊天记录、认证文件或订阅。
+
+```sh
+node tests/static-routing.test.cjs
+node tests/static-routing.test.cjs "$C/profiles/Script.js"
+node --test tests/audit-domains.test.cjs
+node tests/audit-domains.cjs "$C/clash-verge.yaml" "$APP_LOG"
+```
+
+1. 分别采集 Gemini、Antigravity、Claude 的登录、模型列表和对话样本。每个应用单独运行最后一条，防止其他应用掩盖缺样。工具只处理已列入脚本的域名家族。
+2. 返回 1 时检查 `missing`、`incomplete` 和 `review`。先用独立样本复现，再改匹配项。返回 2 时检查输入、格式或缺样。返回 0 仍需核对共享服务用途和运行路径。
+3. 对新连接记录时间、主机名、协议、命中规则及脱敏策略链。确认受保护 TCP 直接命中 `STATIC-EGRESS`，没有经过 `FOREIGN-AUTO`。另查每项 UDP 拒绝计数增量。
+4. 单独记录三款应用的完整回答和 Codex 新请求。确认 Codex TCP 使用 `FOREIGN`，自动组仍按 `STATIC-EGRESS`、`TRANSIT` 排序。没有单独授权时不主动制造断网。
+
 ## 5. 候选 `TRANSIT`
 
 从当前订阅中人工选择候选节点。只排除明显元数据伪节点；不要用名字判断能力。
@@ -101,7 +117,7 @@ Mihomo 不执行 Clash Verge 的 JavaScript。不能把三个源文件复制到�
 - 普通大陆和境外网页。
 - ChatGPT 一次真实回答。
 - 当前 Codex 会话和一条新请求的完整回复。
-- 如需验证 Gemini、Antigravity 的机场直出能力，先核对它们的目标策略。模板中的关键域名固定为 `STATIC-EGRESS`，仅选择 `FOREIGN=TRANSIT` 不会改变这些域名的路径。单独授权并制定可回滚实验后，才可将其结果记为机场直出证据。
+- 如需验证 Gemini、Antigravity、Claude 的机场直出能力，先核对它们的目标策略。模板中的关键域名固定为 `STATIC-EGRESS`，仅选择 `FOREIGN=TRANSIT` 不会改变这些域名的路径。单独授权并制定可回滚实验后，才可将其结果记为机场直出证据。
 
 结果分类：
 
@@ -112,10 +128,12 @@ Mihomo 不执行 Clash Verge 的 JavaScript。不能把三个源文件复制到�
 ### 7.2 静态出口链路
 
 1. 将 `FOREIGN` 锁定为 `STATIC-EGRESS`。
-2. 验证普通网页、ChatGPT、Gemini、Antigravity和一条新的 Codex 完整回复。
+2. 验证普通网页、ChatGPT、Gemini、Antigravity、Claude 和一条新的 Codex 完整回复。
 3. 通过后才确认链路“当前机场节点 → 静态出口 → 目标服务”可用。
 
 节点机场直出不支持 Google AI，并不等于不能作为静态出口中转。两条路径必须分别实测。
+
+每款受保护应用分别记录登录、模型列表和一次完整回复所用的新连接：时间、主机、协议、命中规则与实际策略链。旧连接不作为修复后的证据。TCP 静态链、UDP 拒绝、完整业务交互分别记录通过或待验收；如果操作没有产生可归属的新样本，不能填通过。Codex 另发新请求核对 `FOREIGN` 路径与回复，保留自动回退，不为验收主动制造断线。
 
 ### 7.3 正常模式
 
@@ -175,6 +193,6 @@ provider 可作为未引用的本地秘密文件保留；不要为了回滚做�
 - provider 相对路径和 `dialer-proxy`。
 - DNS 字段是否被应用设置回写。
 - 真实最终配置与 Mihomo 检查。
-- 代表性大陆、境外、ChatGPT、Gemini、Antigravity、Codex 测试。
+- 代表性大陆、境外、ChatGPT、Gemini、Antigravity、Claude、Codex 测试。
 
 验证失败则恢复升级前快照，不对运行配置连续猜改。

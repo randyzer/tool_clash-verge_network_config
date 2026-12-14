@@ -123,6 +123,18 @@ DOMAIN,example-ai.example,STATIC-EGRESS
 
 已确认域名清单与协议测试不能替代已登录 App 的回答验证。分别记录规则加载、实际 UDP 拒绝、TCP 静态代理链、账号会话四类结果。发现缺少 App 或登录态时，保留该项待验收并说明具体原因。
 
+### 10. 清单全通过，反重力仍报地区限制
+
+`Agent execution terminated due to error` 只说明任务中断。展开调试信息，若同时出现 HTTP 400、`FAILED_PRECONDITION` 和 `User location is not supported`，可以确认这次请求被地区检查拒绝。没有同时段的连接记录时，不能据此断言发生了回退、IPv6 泄漏或账号异常。
+
+| 现象 | 下一步 |
+|---|---|
+| 清单内的协议测试全部通过 | 独立提取每款应用的新连接主机名，对照真实生成文件做[域名覆盖验收](cutover-runbook.md#域名覆盖验收)。|
+| 链中有静态出口，同时有 `FOREIGN-AUTO` | 查看 `rule` 和 `rulePayload`。如果命中通用 GeoSite，静态出口只是当前选择。|
+| 已有相似域名规则 | `cloudcode-pa.googleapis.com` 不匹配 `daily-cloudcode-pa.googleapis.com`，`businessaicode.googleapis.com` 也不匹配 `aicode.googleapis.com`。逐个核对实际主机名。|
+| 只发现程序常量或共用域名 | 先分辨模型、登录、更新、遥测和其他应用请求。避免整段固定 `googleapis.com`，也不要从未知进程的 OpenAI UDP 连接推断 Codex 直连。|
+| 缺少登录态、日志或新连接 | 分应用标记待验收。旧连接、单次成功、清单大小均不能替代缺失的证据。|
+
 ## 脱敏读取日志
 
 不要直接输出完整日志。先通过白名单提取时间、级别、组件、错误类别和不含查询参数的主机名，再屏蔽：

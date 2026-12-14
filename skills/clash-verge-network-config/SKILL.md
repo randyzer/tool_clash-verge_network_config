@@ -1,6 +1,6 @@
 ---
 name: clash-verge-network-config
-description: Design, audit, implement, switch, validate, or roll back a Clash Verge Rev/Mihomo setup that uses one active airport, mainland direct routing, a chained static egress, and controlled fallback. Use for Clash Verge configuration reviews, safe cutovers, airport switching, static-exit troubleshooting, and post-upgrade validation; not for unrelated generic VPN setup.
+description: Use when reviewing, deploying, switching or troubleshooting Clash Verge Rev/Mihomo with one active airport, mainland direct routing, chained static egress and controlled fallback, especially for Gemini, Antigravity or Claude region errors, missing domains, UDP leaks or Codex continuity after upgrades.
 ---
 
 # Clash Verge Network Config
@@ -40,6 +40,12 @@ Build or maintain a small, reviewable Clash Verge control plane in which the act
 - When OAuth appears to go direct, inspect the runtime connection's `network`, `rule`, `rulePayload`, and `chains`. If a specific OAuth host uses UDP 443 while the selected static exit has `udp: false`, reject UDP for that exact host before its proxy rule, then verify TCP fallback and the actual chain. An exit observation alone does not justify switching to global mode.
 - Run `node tests/static-routing.test.cjs` from the repository root for template changes. Also verify the generated config with Mihomo and send independent-source UDP probes to the live SOCKS ingress, checking per-domain REJECT hits and zero protected DIRECT connections. Record TCP static-chain evidence separately from a logged-in service response. Core reachability and UDP rejection alone do not establish account/service availability.
 - Stop immediately at the runbook's rescue threshold. Restore the independent channel first, confirm Codex recovery, then close Clash TUN or roll back.
+
+## Check endpoint coverage independently
+
+- For region errors such as HTTP 400 `FAILED_PRECONDITION`, compare fresh application hosts with the generated rules. A successful reply through `FOREIGN-AUTO` can hide a missing route. Record the rule and chain at request time. Do not infer a past exit from the current selection.
+- Keep `tests/required-hosts.json` independent of `STATIC_DOMAIN_MATCHERS`. Follow the [coverage checks](references/cutover-runbook.md#域名覆盖验收) from the repository root. Run `node --test tests/audit-domains.test.cjs` and `node tests/audit-domains.cjs` with the generated file and separate per-app samples. When the repository or samples are unavailable, report the missing check.
+- Review unknown endpoints individually. Keep shared services separate. Record configuration, live protocol checks, new TCP chains, logged-in answers and Codex continuity separately.
 
 ## Scope control
 

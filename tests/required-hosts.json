@@ -1,0 +1,22 @@
+{
+  "Gemini": [
+    "gemini.google.com", "enterprise.gemini.google.com", "geminiweb-pa.clients6.google.com",
+    "robinfrontend-pa.googleapis.com", "geller-pa.googleapis.com", "gemini.gstatic.com",
+    "generativelanguage.googleapis.com", "aistudio.google.com", "accounts.google.com", "oauth2.googleapis.com"
+  ],
+  "Antigravity": [
+    "antigravity.google", "antigravity.google.com", "daily-cloudcode-pa.googleapis.com",
+    "aicode.googleapis.com", "cloudcode-pa.googleapis.com", "businessaicode.googleapis.com",
+    "businessaicode.us.rep.googleapis.com", "businessaicode.eu.rep.googleapis.com",
+    "businessaicode.mtls.googleapis.com", "aiplatform.googleapis.com", "aiplatform.us.rep.googleapis.com",
+    "aiplatform.eu.rep.googleapis.com", "aiplatform.mtls.googleapis.com", "discoveryengine.googleapis.com",
+    "us-discoveryengine.googleapis.com", "eu-discoveryengine.googleapis.com", "discoveryengine.mtls.googleapis.com",
+    "us-discoveryengine.mtls.googleapis.com", "eu-discoveryengine.mtls.googleapis.com"
+  ],
+  "Claude": [
+    "api.anthropic.com", "assets-proxy.anthropic.com", "claude.ai", "claude.com", "platform.claude.com", "sso.claude.com",
+    "mcp-proxy.anthropic.com", "downloads.claude.ai", "bridge.claudeusercontent.com",
+    "test.frame.claudeusercontent.com", "test.claudemcpcontent.com", "hcaptcha.com",
+    "test.hcaptcha.com", "challenges.cloudflare.com"
+  ]
+}

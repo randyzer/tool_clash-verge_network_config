@@ -67,3 +67,22 @@ docs/project-retrospective.md        # 项目方案、执行经过和经验总�
 详细设计见 [architecture.md](skills/clash-verge-network-config/references/architecture.md)，实施步骤见 [cutover-runbook.md](skills/clash-verge-network-config/references/cutover-runbook.md)。
 
 运行 `node tests/static-routing.test.cjs` 可验证 UDP 拒绝、TCP 静态路由、优先级、Claude 子域名及 Codex 回退。测试使用假节点和请求元数据，运行配置仍需 Mihomo 校验与真实业务验收。
+
+## 域名遗漏检查
+
+在仓库根目录运行以下命令。第一项独立检查模板，第二项检查本机脚本，最后一项读取实际生成的配置和指定日志。
+
+```sh
+C="$HOME/Library/Application Support/io.github.clash-verge-rev.clash-verge-rev"
+node tests/static-routing.test.cjs
+node tests/static-routing.test.cjs "$C/profiles/Script.js"
+node --test tests/audit-domains.test.cjs
+node tests/audit-domains.cjs "$C/clash-verge.yaml" ~/Library/Logs/Antigravity/*.log ~/.gemini/antigravity/log/*.log
+```
+
+每款应用分别传入自己的日志，也可以用 `-` 读取标准输入中已筛选的连接主机名。检查范围限定为脚本列出的服务域名家族。输出计数为出现该域名的行数，无法证明请求成功或实际出口。缺少样本时用新会话核对连接。不要传入聊天记录或凭据文件。
+
+- `tests/required-hosts.json` 独立维护业务验收样本。新增域名先依据实际调用或官方服务入口确认，不能从生成脚本复制整张清单。
+- `missing` 和 `incomplete` 表示缺少必需规则或 UDP 保护，`review` 表示发现待人工复核的域名。以上返回 1。没有样本、文件不可读或配置格式不符返回 2。
+- `covered` 表示规则已配对。共享域名 `shared` 单独列出。Google 用户信息、日志上报、更新下载及连通性检查沿用既有分流，避免影响其他应用。只出现于程序字符串的候选项不能单独证明业务调用。
+- 为每款应用分别检查登录、模型列表和真实回复使用的新连接。核对 TCP 命中静态策略，不能只看自动回退组当下选中的节点。Codex 的 TCP 仍按 `FOREIGN` 分流，另行验证新请求。
