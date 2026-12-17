@@ -78,6 +78,16 @@ for (const host of ["chatgpt.com", "ws.chatgpt.com", "codex-cloud-environments.c
   assert.equal(route(rules, host, "tcp"), "FOREIGN", host);
 }
 assert.equal(route(rules, "auth.openai.com", "udp"), "REJECT");
+const githubGuard = "AND,((DOMAIN,github.githubassets.com),(NETWORK,UDP)),REJECT";
+assert.equal(rules.filter(rule => rule === githubGuard).length, 1);
+assert(rules.indexOf(githubGuard) < rules.indexOf("GEOSITE,cn,DIRECT"));
+assert.equal(route(rules, "github.githubassets.com", "tcp"), "FOREIGN");
+for (const udp of [false, true]) {
+  assert.equal(route(rules, "github.githubassets.com", "udp", udp), "REJECT");
+  for (const host of ["github.githubassets.com.example.org", "other.githubassets.com", "github.com"]) {
+    assert.equal(route(rules, host, "udp", udp), udp ? "FOREIGN" : "DIRECT");
+  }
+}
 
 const fakeConfig = {
   proxies: [{ name: "TEST-NODE" }, { name: "套餐到期" }],

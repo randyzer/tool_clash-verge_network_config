@@ -110,6 +110,8 @@ function buildRules() {
     "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve",
     "IP-CIDR,169.254.0.0/16,DIRECT,no-resolve",
     ...buildStaticRules(),
+    // Avoid QUIC falling through when the selected static proxy cannot forward UDP.
+    "AND,((DOMAIN,github.githubassets.com),(NETWORK,UDP)),REJECT",
 
     // Optional local direct applications. Keep only verified paths.
     "PROCESS-NAME,RustDesk,DIRECT",
