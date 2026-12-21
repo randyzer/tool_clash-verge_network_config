@@ -27,6 +27,8 @@ skills/clash-verge-network-config/
     └── static-egress-provider.example.yaml
 
 docs/project-retrospective.md        # 项目方案、执行经过和经验总结
+docs/upgrade-recovery-policy.md      # 安全升级、独立快照与有限恢复
+scripts/safe-upgrade.py              # 按需运行，无第三方 Python 依赖
 ```
 
 ## 调用方式
@@ -67,6 +69,12 @@ docs/project-retrospective.md        # 项目方案、执行经过和经验总�
 详细设计见 [architecture.md](skills/clash-verge-network-config/references/architecture.md)，实施步骤见 [cutover-runbook.md](skills/clash-verge-network-config/references/cutover-runbook.md)。
 
 运行 `node tests/static-routing.test.cjs` 可验证 UDP 拒绝、TCP 静态路由、优先级、Claude 子域名及 Codex 回退。测试使用假节点和请求元数据，运行配置仍需 Mihomo 校验与真实业务验收。
+
+## 安全升级工具
+
+使用前阅读[升级策略与本地配置格式](docs/upgrade-recovery-policy.md#已实现工具的用法)。工具提供 `prepare`、`verify`、`restore`，备份成功后由用户执行官方升级，再有界等待并只读核验；不依赖 Clash Verge 私有更新机制、不常驻、不自动切换网络。恢复只补回确认缺失的控制面文件，必须停止应用和内核；现存文件变化转人工复核。
+
+当前仅完成临时副本测试，尚未安装或真实升级演练。安装目录和备份目录须用户明确确认。运行 `node --test tests/safe-upgrade.test.cjs` 验证工具；配置通过仍需新 Codex 请求及其他真实业务验收。
 
 ## 域名遗漏检查
 

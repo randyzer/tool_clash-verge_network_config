@@ -1,6 +1,6 @@
 # Clash Verge 安全升级策略
 
-状态：修订方案，尚未实现或安装升级工具，没有触发升级。先支持当前 Mac；Windows 需另行验证操作系统适配。
+状态：仓库内工具已实现，通过脱敏副本测试；尚未安装，没有连接真实运行控制器、复制真实凭据或触发升级。真实升级演练仍待用户在场窗口。先支持当前 Mac；Windows 需另行验证操作系统适配。
 
 采用一个按需运行的本地工具：**先备份 → 用户执行官方升级 → 自动等待应用就绪 → 核验原控制面 → 必要时有限恢复**。没有常驻进程、LaunchAgent、升级缓存监听或后台定时轮询。Clash Verge 内置备份可以作为额外保护，但不是本方案的必需依赖。
 
@@ -48,7 +48,7 @@
 - 对升级后的实际最终配置运行 Mihomo `-t`，再通过公开控制器核对已加载的规则与策略。文件存在或端口开放不足以证明原配置已经生效。
 - 检查四个固定策略组、provider 链式引用、AI 静态路由与 UDP 保护、OAuth/GitHub 精确 UDP 规则、DNS 及大陆直连约束。
 - 源文件保留且有效时不恢复旧副本；设置或文件发生迁移时核对行为，不能将校验值变化直接判定为损坏并覆盖。
-- 原订阅与节点仍存在时，可以经已核实的公开策略 API 恢复本次记录的手动选择；先核对节点集合，不按名字猜替代节点。自动组继续自行选择健康分支，Codex 回退保持。
+- 第一版只读核对手动选择与节点集合，不自动调用策略写入接口。发生变化时通知用户复核，不按名字猜替代节点。自动组当前健康分支不参与一致性比较，可以自行切换，Codex 回退保持。
 - 原节点消失、控制器无法访问、配置未生成或校验失败时停止并报告，不切 global、不放宽保护规则、不连续换节点。
 
 ### 5. 有限恢复与失败边界
@@ -75,6 +75,61 @@ Codex 持续重连超过 15 秒或连续重连两次，立即恢复备用通道�
 
 代码可以先在仓库内开发与测试；安装前仍须用户确认脚本与备份的具体目录。没有目录授权不安装，不创建外部运行目录。不在公共仓库保存本机路径、订阅身份、节点名称、IP 或凭据。
 
+## 已实现工具的用法
+
+工具为 [scripts/safe-upgrade.py](../scripts/safe-upgrade.py)，依赖 macOS 和 Python 3.9+ 标准库，无需安装第三方库。首次部署时核实实际路径，将下面的占位值替换为本机绝对路径，保存为仓库外、权限 `0600` 的本地 JSON。配置中没有控制器密钥，认证需要时由用户通过环境变量 `MIHOMO_SECRET` 提供，不能放入命令参数或示例文件。
+
+```json
+{
+  "schema": 1,
+  "app_bundle": "/ABS/Clash Verge.app",
+  "mihomo": "/ABS/actual-mihomo-binary",
+  "data_dir": "/ABS/clash-data",
+  "generated_config": "/ABS/clash-data/clash-verge.yaml",
+  "controller_socket": "/ABS/confirmed-runtime.sock",
+  "snapshot_root": "/ABS/private-backups",
+  "process_paths": ["/ABS/Clash Verge.app/Contents/MacOS/ACTUAL_EXECUTABLE", "/ABS/actual-running-mihomo"],
+  "files": [
+    {"role": "merge", "path": "/ABS/clash-data/profiles/Merge.yaml"},
+    {"role": "script", "path": "/ABS/clash-data/profiles/Script.js"},
+    {"role": "provider", "path": "/ABS/clash-data/profiles/static-egress-provider.yaml"},
+    {"role": "bindings", "path": "/ABS/clash-data/profiles.yaml"},
+    {"role": "app-settings", "path": "/ABS/clash-data/verge.yaml"},
+    {"role": "base-settings", "path": "/ABS/clash-data/config.yaml"}
+  ]
+}
+```
+
+这是配置格式示例，不是已确认的安装路径。若存在额外 DNS 文件或订阅局部扩展，必须为每个文件增加唯一 `role`；不存在的文件不要列入。`process_paths` 必须列全应用和服务模式实际内核进程的可执行文件路径，不能只填显示名称。用户先批准目录，再创建 `snapshot_root`（`0700`）；它必须在应用、数据目录和 Git 仓库之外。脚本不自行寻找或创建安装目录。
+
+在仓库根目录，先将 `SETTINGS` 设置为经核实的本地 JSON 绝对路径。仅当备用 VPN 已真实可用、Clash TUN 已关闭且用户在场时使用 `--rescue-ready`。
+
+```sh
+# 仅生成快照，记录返回的 snapshot 绝对路径。
+python3 scripts/safe-upgrade.py prepare --settings "$SETTINGS"
+
+# 或在同一次前台运行中，备份后等待用户完成官方升级，最多 10 分钟。
+python3 scripts/safe-upgrade.py prepare --settings "$SETTINGS" --wait 600 --rescue-ready
+
+# 将 SNAPSHOT 设置为本次返回的快照绝对路径；升级后可单独只读核验。
+python3 scripts/safe-upgrade.py verify --settings "$SETTINGS" --snapshot "$SNAPSHOT"
+
+# 仅在控制面文件丢失、备用通道就绪且应用与内核均已停止时执行。
+python3 scripts/safe-upgrade.py restore --settings "$SETTINGS" --snapshot "$SNAPSHOT" --rescue-ready
+```
+
+`verify --wait 600 --rescue-ready` 可继续有界等待版本变化；不带 `--wait` 允许升级前预检，但 `upgrade_observed: false` 时不能声称发生过升级。应用版本变化还要求应用 PID 已改变；控制器或进程不明确时停止或等待至超时。输出只有固定结果、快照路径和脱敏策略名；错误不输出配置正文、HTTP 响应正文、Mihomo 诊断或异常堆栈。
+
+`config_verified` 表示本次配置核验通过，`business: pending` 始终保留，真实业务仍需人工验证。退出码 0 表示对应操作完成，1 表示需处理，130 表示用户中断。验证失败不会自动执行恢复；恢复需显式调用，最多尝试一次，且只恢复 `merge`、`script`、`provider` 中确实缺失的文件。其他已登记文件缺失或变化均停止，不自动改绑定、应用设置或选项。
+
+第一版采用严格比较：全部已登记源文件、生成配置的 `dns`/`proxy-providers`/`proxy-groups`/`rules` 区块，以及公开控制器中的完整有序规则和手动策略契约。合法迁移、序列化变化或配置更新也可能要求人工复核，这是停止条件，不是自动认定配置损坏。Mihomo `-t` 使用本机数据目录；所需 GeoData 等必须已就绪。工具不会自行下载修复依赖。
+
+本工具比较的是经审核的升级前基线，不负责发现此前未知的业务域名。完整域名覆盖仍遵循[独立样本验收](../skills/clash-verge-network-config/references/cutover-runbook.md#域名覆盖验收)。文件恢复后的应用启动、源脚本重新生成及网络接管仍使用用户正常操作，不依赖私有重载入口。
+
+离线回归命令：`node --test tests/safe-upgrade.test.cjs`。测试只使用临时文件、假应用/假内核和临时 Unix socket，进程观测用测试替身；尚不能证明真实安装器生命周期、实际系统权限和完整业务恢复。
+
 ## 调研依据
 
 当前 2.5.10 的内置[自动备份](https://github.com/clash-verge-rev/clash-verge-rev/blob/v2.5.10/src-tauri/src/core/auto_backup.rs)、[备份范围](https://github.com/clash-verge-rev/clash-verge-rev/blob/v2.5.10/src-tauri/src/core/backup.rs)及[升级实现](https://github.com/clash-verge-rev/clash-verge-rev/blob/v2.5.10/src-tauri/src/core/updater.rs)仅作为调研证据，不作为外部工具的调用协议。采用公开 API 前需按当前 Mihomo 版本核实；本方案不将应用内部实现升级为永久依赖。
+
+已按 Mihomo v1.19.34 核对[公开控制器路由](https://github.com/MetaCubeX/mihomo/blob/v1.19.34/hub/route/server.go)、[规则响应](https://github.com/MetaCubeX/mihomo/blob/v1.19.34/hub/route/rules.go)、[策略查询](https://github.com/MetaCubeX/mihomo/blob/v1.19.34/hub/route/proxies.go)和[配置校验命令](https://github.com/MetaCubeX/mihomo/blob/v1.19.34/main.go)。工具只调用 `GET /version`、`GET /configs`、`GET /rules`、`GET /proxies`，不调用配置或策略写入接口。
