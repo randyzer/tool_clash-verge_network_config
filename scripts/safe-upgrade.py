@@ -77,7 +77,12 @@ def load_settings(path):
     for protected in (repo, result["data_dir"], result["app_bundle"]):
         need(root != protected and protected not in root.parents and root not in protected.parents,
              "snapshot_root_overlaps_live_data_or_repository")
-    result["process_paths"] = [str(absolute(p)) for p in raw["process_paths"]]
+    # ps can report a protected or unlinked service executable. These are process
+    # identities, not files to open or resolve; retain the exact OS-reported paths.
+    result["process_paths"] = raw["process_paths"]
+    need(isinstance(result["process_paths"], list) and all(
+        isinstance(p, str) and Path(p).is_absolute() and os.path.normpath(p) == p
+        for p in result["process_paths"]), "absolute_process_paths_required")
     need(bool(result["process_paths"]), "process_paths_required")
     result["files"] = []
     for item in raw["files"]:
@@ -202,7 +207,7 @@ def live_state(settings, timeout=3):
     for kind, host, target in (("DomainSuffix", "openai.com", "FOREIGN"),
                                ("DomainSuffix", "chatgpt.com", "FOREIGN"),
                                ("GeoSite", "cn", "DIRECT"), ("GeoIP", "CN", "DIRECT")):
-        need(any(r["type"] == kind and r["payload"] == host and r["proxy"] == target
+        need(any(r["type"] == kind and r["payload"].casefold() == host.casefold() and r["proxy"] == target
                  for r in definitions), "required_business_rule_missing")
     need(definitions[-1]["type"].lower() == "match" and definitions[-1]["proxy"] == "FOREIGN",
          "final_rule_changed")

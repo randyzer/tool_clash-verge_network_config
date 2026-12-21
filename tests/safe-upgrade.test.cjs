@@ -146,6 +146,26 @@ test("source changes during copying never produce an accepted snapshot", async t
   assert.equal((await f.run("restore", ["--snapshot", dir, "--rescue-ready"])).code, 1);
 });
 
+test("OS-reported protected service executable is an identity, not a readable file dependency", async t => {
+  const f = await fixture(t);
+  const protectedDir = path.join(f.root, "protected-service"); fs.mkdirSync(protectedDir, { mode: 0o000 });
+  f.settings.process_paths[1] = path.join(protectedDir, "service-core"); f.saveSettings();
+  try {
+    const snapshot = await f.prepare();
+    assert(fs.existsSync(path.join(snapshot, "COMPLETE")));
+    assert.equal((await f.run("verify", ["--snapshot", snapshot])).code, 0);
+  } finally {
+    fs.chmodSync(protectedDir, 0o700);
+  }
+});
+
+test("Mihomo lowercase GeoIP country payload does not falsely report a missing direct rule", async t => {
+  const f = await fixture(t);
+  f.state.rules.find(rule => rule.type === "GeoIP").payload = "cn";
+  const snapshot = await f.prepare();
+  assert.equal((await f.run("verify", ["--snapshot", snapshot])).code, 0);
+});
+
 test("existing user edits are preserved and not treated as upgrade damage", async t => {
   const f = await fixture(t); const snapshot = await f.prepare();
   fs.writeFileSync(f.files[0].path, "new user change"); await f.stop();

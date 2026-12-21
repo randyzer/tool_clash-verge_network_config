@@ -74,7 +74,7 @@ scripts/safe-upgrade.py              # 按需运行，无第三方 Python 依赖
 
 使用前阅读[升级策略与本地配置格式](docs/upgrade-recovery-policy.md#已实现工具的用法)。工具提供 `prepare`、`verify`、`restore`，备份成功后由用户执行官方升级，再有界等待并只读核验；不依赖 Clash Verge 私有更新机制、不常驻、不自动切换网络。恢复只补回确认缺失的控制面文件，必须停止应用和内核；现存文件变化转人工复核。
 
-当前仅完成临时副本测试，尚未安装或真实升级演练。安装目录和备份目录须用户明确确认。运行 `node --test tests/safe-upgrade.test.cjs` 验证工具；配置通过仍需新 Codex 请求及其他真实业务验收。
+工具已通过临时副本测试，并在用户批准目录完成 Mac 本地配置、真实快照和只读预检；尚未真实升级或恢复演练。其他机器的安装和备份目录仍须用户明确确认。运行 `node --test tests/safe-upgrade.test.cjs` 验证工具；配置通过仍需新 Codex 请求及其他真实业务验收。
 
 ## 域名遗漏检查
 
